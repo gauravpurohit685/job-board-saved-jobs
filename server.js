@@ -1,9 +1,11 @@
 // A small job board: a JSON API and one page. Run with `npm start`.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+// code change - Convert the saved data URL to a filesystem path.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadJobs, searchJobs } from "./lib/jobs.js";
 
+// new addition - Import persistent saved job storage.
 import { createSavedStore } from "./lib/saved.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -13,15 +15,19 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+// code change - Allow tests to supply an isolated saved data file.
 export function createApp({ savedPath = fileURLToPath(new URL("./saved.json", import.meta.url)) } = {}) {
+// new addition - Create one storage queue for this server.
   const saved = createSavedStore(savedPath);
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+// new addition - Return job details for the saved IDs.
       if (url.pathname === "/api/saved" && req.method === "GET") {
         const ids = new Set(await saved.list());
         return sendJson(res, 200, (await loadJobs()).filter(job => ids.has(job.id)));
       }
+// new addition - Validate the request and save a known job without duplicates.
       if (url.pathname === "/api/saved" && req.method === "POST") {
         let raw = "";
         for await (const chunk of req) {
@@ -39,6 +45,7 @@ export function createApp({ savedPath = fileURLToPath(new URL("./saved.json", im
         await saved.change(job.id, true);
         return sendJson(res, 200, job);
       }
+// new addition - Remove a known job from the saved list.
       if (url.pathname.startsWith("/api/saved/") && req.method === "DELETE") {
         const id = url.pathname.slice("/api/saved/".length);
         if (!(await loadJobs()).some(job => job.id === id)) return sendJson(res, 404, { error: "Unknown job id" });

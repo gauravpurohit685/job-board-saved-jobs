@@ -1,3 +1,4 @@
+# new addition - Exclude dependencies and runtime saved job data.
 node_modules/
 saved.json
 saved.json.tmp

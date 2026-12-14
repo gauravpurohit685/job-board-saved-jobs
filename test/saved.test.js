@@ -1,3 +1,4 @@
+// new addition - Integration tests for the saved jobs API using Node built-ins.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -5,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp } from "../server.js";
 
+// new addition - Give each test a temporary data file and HTTP server with cleanup.
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), "saved-jobs-"));
   let server;
@@ -22,6 +24,7 @@ async function setup(t) {
     async restart() { await new Promise(resolve => server.close(resolve)); base = await start(); },
   };
 }
+// new addition - Verify saving, duplicate prevention, restart persistence and removal.
 test("save, deduplicate, persist across server restart and remove", async t => {
   const api = await setup(t);
   assert.deepEqual(await api.get(), []);
@@ -35,6 +38,7 @@ test("save, deduplicate, persist across server restart and remove", async t => {
   await api.restart();
   assert.deepEqual(await api.get(), []);
 });
+// new addition - Verify clear validation errors and continued server operation.
 test("invalid requests return clear errors and leave server usable", async t => {
   const api = await setup(t);
   for (const body of ["{", {}, null, { jobId: 12 }, { jobId: " " }]) {
@@ -48,6 +52,7 @@ test("invalid requests return clear errors and leave server usable", async t => 
   assert.deepEqual(await api.get(), []);
   assert.equal((await api.post({ jobId: "j1" })).status, 200);
 });
+// new addition - Verify simultaneous saves preserve distinct jobs.
 test("overlapping saves preserve all jobs and prevent duplicates", async t => {
   const api = await setup(t);
   const results = await Promise.all(["j1", "j2", "j3", "j1"].map(jobId => api.post({ jobId })));

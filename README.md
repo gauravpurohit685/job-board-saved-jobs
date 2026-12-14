@@ -25,6 +25,7 @@ npm test       # runs the tests in test/
 See the work sample brief on insiderOne: add saved jobs (save, list, remove),
 with tests, and add a short section to this README about what you built.
 
+<!-- new addition - Document the feature, API, design, tests and tool usage. -->
 ## Saved jobs feature
 
 Each job has a Save button. Saved jobs appear on the same page with a Remove
